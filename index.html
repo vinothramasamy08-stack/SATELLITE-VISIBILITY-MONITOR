@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Satellite Visibility Monitor</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur px-6 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-sky-500/10 border border-sky-500/30 rounded-lg text-sky-400">
+                <i data-lucide="satellite" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-wide text-slate-100 flex items-center gap-2">
+                    SATELLITE VISIBILITY MONITOR
+                    <span class="text-xs bg-sky-500/20 text-sky-400 border border-sky-500/30 px-2 py-0.5 rounded-full font-mono">ECI FRAME</span>
+                </h1>
+                <p class="text-xs text-slate-400">Solar Cone Glare Exclusion & Earth Shadow Umbra Analysis</p>
+            </div>
+        </div>
+
+        <!-- System Time & Quick Badge -->
+        <div class="flex items-center gap-4 text-xs font-mono text-slate-400">
+            <div class="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-md border border-slate-700">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>REAL-TIME ENGINE</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1920px] mx-auto w-full">
+
+        <!-- Left Controls Sidebar (4 Cols) -->
+        <section class="lg:col-span-4 flex flex-col gap-4 overflow-y-auto max-h-[calc(100vh-5rem)] pr-1">
+
+            <!-- Presets Section -->
+            <div class="glass-panel rounded-xl p-4">
+                <h2 class="text-xs font-semibold text-sky-400 tracking-wider uppercase mb-3 flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-4 h-4"></i> Orbit & Scenario Presets
+                </h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="preset-iss" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium text-slate-200 text-left flex items-center gap-2">
+                        <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400"></i> LEO (ISS)
+                    </button>
+                    <button id="preset-geo" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium text-slate-200 text-left flex items-center gap-2">
+                        <i data-lucide="radio" class="w-3.5 h-3.5 text-indigo-400"></i> GEO Satellite
+                    </button>
+                    <button id="preset-eclipse" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium text-slate-200 text-left flex items-center gap-2">
+                        <i data-lucide="moon" class="w-3.5 h-3.5 text-amber-400"></i> Eclipse Phase
+                    </button>
+                    <button id="preset-glare" class="preset-btn px-3 py-2 rounded-lg text-xs font-medium text-slate-200 text-left flex items-center gap-2">
+                        <i data-lucide="sun" class="w-3.5 h-3.5 text-rose-400"></i> Solar Glare
+                    </button>
+                </div>
+            </div>
+
+            <!-- Position Inputs Panel -->
+            <div class="glass-panel rounded-xl p-4 flex flex-col gap-4">
+                
+                <!-- Satellite Position -->
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-300 tracking-wider uppercase mb-2 flex items-center gap-2">
+                        <i data-lucide="crosshair" class="w-4 h-4 text-sky-400"></i> Satellite Position Vector (km)
+                    </h3>
+                    <div class="grid grid-cols-3 gap-2 font-mono text-xs">
+                        <div>
+                            <label class="hud-label block mb-1">X (km)</label>
+                            <input type="number" id="satX" value="6800" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="hud-label block mb-1">Y (km)</label>
+                            <input type="number" id="satY" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="hud-label block mb-1">Z (km)</label>
+                            <input type="number" id="satZ" value="2000" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sun Position -->
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-300 tracking-wider uppercase mb-2 flex items-center gap-2">
+                        <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i> Sun Position Vector (km)
+                    </h3>
+                    <div class="grid grid-cols-3 gap-2 font-mono text-xs">
+                        <div>
+                            <label class="hud-label block mb-1">Sun X</label>
+                            <input type="number" id="sunX" value="149600000" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="hud-label block mb-1">Sun Y</label>
+                            <input type="number" id="sunY" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="hud-label block mb-1">Sun Z</label>
+                            <input type="number" id="sunZ" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payload Boresight Vector -->
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-300 tracking-wider uppercase mb-2 flex items-center gap-2">
+                        <i data-lucide="compass" class="w-4 h-4 text-pink-400"></i> Payload Boresight Direction (ECI)
+                    </h3>
+                    <div class="grid grid-cols-3 gap-2 font-mono text-xs">
+                        <div>
+                            <label class="hud-label block mb-1">Bx</label>
+                            <input type="number" id="boreX" value="0" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="hud-label block mb-1">By</label>
+                            <input type="number" id="boreY" value="0" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="hud-label block mb-1">Bz</label>
+                            <input type="number" id="boreZ" value="1" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-md px-2 py-1.5 text-slate-100 focus:border-sky-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Solar Cone Exclusion Limit Slider -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="hud-label">Solar Cone Exclusion Limit</label>
+                        <span id="coneLimitVal" class="font-mono text-xs text-sky-400 font-bold">30.0°</span>
+                    </div>
+                    <input type="range" id="coneLimit" min="0" max="90" value="30" step="0.5" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- Orbit Animation Controls -->
+                <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
+                    <span class="text-xs text-slate-400 font-medium flex items-center gap-1.5">
+                        <i data-lucide="play-circle" class="w-4 h-4 text-emerald-400"></i> Orbit Simulation
+                    </span>
+                    <button id="animToggle" class="px-3 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-400 border border-sky-500/40 rounded-md text-xs font-mono font-medium transition">
+                        START ANIMATION
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Main Viewport & Telemetry (8 Cols) -->
+        <section class="lg:col-span-8 flex flex-col gap-4 min-h-[500px]">
+
+            <!-- Final Status Banner -->
+            <div id="statusBanner" class="glass-panel rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all glow-box-green">
+                <div class="flex items-center gap-4">
+                    <div id="statusIconBg" class="p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400">
+                        <i id="statusIcon" data-lucide="eye" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <div class="hud-label">Final Operational Visibility</div>
+                        <div id="statusTitle" class="text-2xl font-black tracking-wide text-emerald-400 font-mono">
+                            VISIBLE (v_i = 1)
+                        </div>
+                        <p id="statusDesc" class="text-xs text-slate-300">Payload clear of solar glare and outside Earth shadow.</p>
+                    </div>
+                </div>
+
+                <!-- Telemetry Pills -->
+                <div class="flex gap-2">
+                    <div class="bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-lg text-center font-mono">
+                        <span class="hud-label block text-[10px]">Altitude</span>
+                        <span id="statAlt" class="text-sm font-bold text-sky-400">421 km</span>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-lg text-center font-mono">
+                        <span class="hud-label block text-[10px]">Sun-Boresight Angle</span>
+                        <span id="statSunBore" class="text-sm font-bold text-slate-200">73.6°</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3D Interactive Viewport Container -->
+            <div class="glass-panel rounded-xl flex-1 relative overflow-hidden min-h-[400px]">
+                <div id="canvas3dContainer" class="w-full h-full absolute inset-0"></div>
+                
+                <!-- Viewport HUD Overlay Instructions -->
+                <div class="absolute bottom-3 left-3 bg-slate-950/80 backdrop-blur border border-slate-800 px-3 py-1.5 rounded-lg text-[11px] text-slate-400 font-mono flex items-center gap-2 pointer-events-none">
+                    <i data-lucide="move-3d" class="w-3.5 h-3.5 text-sky-400"></i> Orbit: Drag | Zoom: Scroll | Pan: Right-click
+                </div>
+            </div>
+
+            <!-- Detailed Telemetry Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- Solar Cone Telemetry Card -->
+                <div class="glass-panel rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-3 border-b border-slate-800/80 pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                            <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i> Solar Cone Test
+                        </h3>
+                        <span id="badgeCone" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            SAFE
+                        </span>
+                    </div>
+                    <div class="space-y-2 text-xs font-mono">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Measured Angle:</span>
+                            <span id="valConeAngle" class="text-slate-200 font-bold">73.64°</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Exclusion Limit:</span>
+                            <span id="valConeLimit" class="text-sky-400 font-bold">30.00°</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Solar Glare Status:</span>
+                            <span id="valGlareStatus" class="text-emerald-400">CLEAR</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Earth Shadow Telemetry Card -->
+                <div class="glass-panel rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-3 border-b border-slate-800/80 pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                            <i data-lucide="moon" class="w-4 h-4 text-indigo-400"></i> Earth Shadow Test
+                        </h3>
+                        <span id="badgeShadow" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            SUNLIGHT
+                        </span>
+                    </div>
+                    <div class="space-y-2 text-xs font-mono">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Sun-Sat Vector Angle:</span>
+                            <span id="valShadowAngle" class="text-slate-200 font-bold">16.36°</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Dist to Shadow Axis:</span>
+                            <span id="valShadowDist" class="text-sky-400 font-bold">1993.4 km</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Earth Radius Limit:</span>
+                            <span class="text-slate-400">6378.1 km</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- App JavaScript -->
+    <script type="module" src="js/app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
